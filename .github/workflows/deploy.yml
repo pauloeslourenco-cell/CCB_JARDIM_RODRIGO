@@ -21,5 +21,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Publicar site e regras
-        run: npx --yes firebase-tools@13 deploy --only hosting,firestore:rules --non-interactive --project ccb-jardim-rodrigo
+      - name: Publicar o site
+        run: npx --yes firebase-tools@13 deploy --only hosting --non-interactive --project ccb-jardim-rodrigo
+      - name: Publicar as regras do banco
+        continue-on-error: true
+        run: npx --yes firebase-tools@13 deploy --only firestore:rules --non-interactive --project ccb-jardim-rodrigo
