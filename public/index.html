@@ -30,7 +30,7 @@ h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.05;te
 body>header{background:var(--wine);color:#fff}
 header .top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
 header h1{font-size:clamp(32px,5vw,52px)}
-header .setor{color:#f0d9a0;margin-top:6px}
+header .setor{color:#f0d9a0;margin-top:6px}.setor:empty{display:none}
 .ghost{background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:28px}
 .stat{border-top:2px solid var(--gold);padding-top:10px}
@@ -132,7 +132,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <body>
 <header class="band"><div class="wrap">
   <div class="top">
-    <div><h1 id="nomeIrm">Irmandade da CCB Jardim Rodrigo</h1><div class="setor" id="setorIrm">Rua Joana Pedroso · São Paulo</div></div>
+    <div><h1 id="nomeIrm">Irmandade da CCB Jardim Rodrigo</h1><div class="setor" id="setorIrm"></div></div>
     <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="cfgBtn">Editar nome</button><button class="ghost" id="sairBtn" hidden>Sair</button></span>
   </div>
   <div class="stats" id="stats"></div>
@@ -141,7 +141,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <nav><div class="wrap">
   <a href="#familias">Famílias</a><a href="#quadro">Quadro</a><a href="#visitas">Visitas</a><a href="#encontros">Encontros</a><a href="#inscricao">Ficha de inscrição</a><a href="#acessos" id="navAc" hidden>Acessos <span id="pendN" class="tag" hidden></span></a>
 </div></nav>
-<main class="band" style="padding-top:24px"><div class="wrap" id="view"></div><p class="wrap muted small" style="margin-top:40px">Busca de CEP: ViaCEP.</p></main>
+<main class="band" style="padding-top:24px"><div class="wrap" id="view"></div></main>
 
 <dialog id="dFam"><form id="fFam"></form></dialog>
 <dialog id="dEnc"><form id="fEnc"></form></dialog>
@@ -164,7 +164,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const PAPEIS=['Responsável','Cônjuge','Filho(a)','Pai/Mãe','Avô/Avó','Outro'];
-let db=null,fams=[],encs=[],cfg={nome:'Irmandade da CCB Jardim Rodrigo',setor:'Rua Joana Pedroso · São Paulo',comum:'Jardim Rodrigo',lideres:['João']};
+let db=null,fams=[],encs=[],cfg={nome:'Irmandade da CCB Jardim Rodrigo',setor:'',comum:'Jardim Rodrigo',lideres:['João']};
 let filtro='ativa',busca='',mes=new Date().getMonth(),edit=null,encEdit=null,confirmDel=false,enviado=false;
 const local={familias:new Map(),encontros:new Map(),visitas:new Map()};
 const ST=[['realizada','Visita realizada'],['nao_possivel','Não foi possível realizar'],['nao_quis','Não quis receber'],['ausentes','Não estavam em casa'],['end_incompleto','Endereço incompleto']];
