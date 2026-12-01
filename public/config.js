@@ -2,7 +2,7 @@
 // Estes dados não são secretos: a segurança fica nas regras (firestore.rules).
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyD1XEVAmir9AYuWLpAkifuYc3PvrMmSJ7Q",
-  authDomain: "ccb-jardim-rodrigo.firebaseapp.com",
+  authDomain: "ccb-jardim-rodrigo.web.app",
   projectId: "ccb-jardim-rodrigo",
   storageBucket: "ccb-jardim-rodrigo.firebasestorage.app",
   messagingSenderId: "851777401720",
