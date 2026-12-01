@@ -125,6 +125,7 @@ body.gated nav,body.gated #stats,body.gated #cfgBtn{display:none}
 :root[data-theme=dark] .tg,:root:not([data-theme=light]) .tg{color:light-dark(var(--c),color-mix(in srgb,var(--c) 55%,white))}
 .tgsel{display:flex;flex-wrap:wrap;gap:6px}.tgb{min-height:36px;border-radius:99px;border:1px solid var(--c);color:var(--c);background:transparent;padding:0 14px}.tgb.on{background:var(--c);color:#fff}
 .tgnew{display:grid;grid-template-columns:minmax(0,1fr) 130px auto;gap:8px}
+.chk{display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px;min-height:44px;cursor:pointer}.chk input{width:20px;min-height:20px;accent-color:var(--wine2)}
 .mv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:8px}.mv button,.mv select{min-height:36px;padding:0 8px;font-size:13px}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 @media(max-width:600px){.grid2{grid-template-columns:1fr}
@@ -594,7 +595,7 @@ function ficha(doc,v,y0){
 }
 
 const CARGOS=['Ancião','Diácono','Cooperador do Ofício Ministerial','Cooperador de Jovens e Menores','Encarregado Regional','Encarregado Local','Examinadora','Irmã da Obra da Piedade','Auxiliar de Jovens','Porteiro','Organista','Músico','Irmão(ã) da irmandade','Outro'];
-let dono=false,papel='',acSub=null,uid=null,uidPronto=false,c1=false,c2=false,liberado=false,meuAcesso=null,acessos=[],mcpNs=null,gateMsg='',editCad=false,cad={nome:'',telefone:'',email:'',cargo:'',comum:''};
+let meuNome='',meuEmail='',dono=false,papel='',acSub=null,uid=null,uidPronto=false,c1=false,c2=false,liberado=false,meuAcesso=null,acessos=[],mcpNs=null,gateMsg='',editCad=false,cad={nome:'',telefone:'',email:'',cargo:'',comum:''};
 const minis=()=>dono||papel==='ministerio';
 const NIVEIS=[['secretario','Secretário'],['ministerio','Ministério']];
 const nomeNivel=k=>(NIVEIS.find(n=>n[0]===k)||NIVEIS[0])[1];
@@ -619,12 +620,15 @@ function vGate(est){
 const tagAc=k=>`<span class="tag ${k==='liberado'?'ok':k==='pendente'?'':'no'}">${{pendente:'Aguardando',liberado:'Liberado',recusado:'Recusado',revogado:'Revogado'}[k]||esc(k)}</span>`;
 function vAcessos(){
   if(!minis())return '<div class="empty">Somente o Ministério pode liberar acessos.</div>';
-  const o=k=>({pendente:0,liberado:1,revogado:2,recusado:3}[k]??4);
-  const l=[...acessos].sort((a,b)=>o(a.status)-o(b.status)||(b.criado||'').localeCompare(a.criado||''));
-  return `<h2 style="font-size:32px;margin-bottom:6px">Acessos</h2><p class="muted" style="margin:0 0 16px">Quem pediu acesso à plataforma. Escolha o nível antes de liberar: <strong>Secretário</strong> cadastra famílias, visitas e encontros; <strong>Ministério</strong> também libera acessos e altera o layout. A pessoa recebe um e-mail de confirmação.</p>
-  ${l.length?`<table class="stack"><thead><tr><th>Nome</th><th>Cargo / ministério</th><th>Telefone</th><th>E-mail</th><th>Situação</th><th>Nível</th><th>Ações</th></tr></thead><tbody>${l.map(a=>`<tr><td><strong>${esc(a.nome)}</strong><div class="muted small">${esc([a.comum,a.criado?'pedido em '+dataBR(a.criado.slice(0,10)):''].filter(Boolean).join(' · '))}</div></td><td>${esc(a.cargo)}</td><td class="n">${esc(a.telefone)}</td><td>${esc(a.email)}</td><td>${tagAc(a.status)}</td>
-  <td><select data-papel="${esc(a.id)}" aria-label="Nível de acesso" style="min-width:140px">${NIVEIS.map(([k,n])=>`<option value="${k}"${(a.papel||'secretario')===k?' selected':''}>${n}</option>`).join('')}</select></td>
-  <td><span style="display:flex;gap:6px;flex-wrap:wrap">${a.status==='liberado'?`<button data-rev="${esc(a.id)}">Revogar</button><button data-mail="${esc(a.id)}">Reenviar e-mail</button>`:`<button class="pri" data-lib="${esc(a.id)}">Liberar</button>${a.status==='pendente'?`<button data-rec="${esc(a.id)}">Recusar</button>`:''}`}</span></td></tr>`).join('')}</tbody></table>`
+  const o=k=>({dono:-1,pendente:0,liberado:1,revogado:2,recusado:3}[k]??4);
+  const eu=dono?[{id:'__eu',nome:meuNome||'Você',cargo:'Administrador',email:meuEmail,status:'dono'}]:[];
+  const l=[...eu,...acessos].sort((a,b)=>o(a.status)-o(b.status)||(b.criado||'').localeCompare(a.criado||''));
+  const ehLider=n=>lideres().some(x=>semAc(x)===semAc(n));
+  return `<h2 style="font-size:32px;margin-bottom:6px">Acessos</h2><p class="muted" style="margin:0 0 16px">Quem pediu acesso à plataforma. Escolha o nível antes de liberar: <strong>Secretário</strong> cadastra famílias, visitas e encontros; <strong>Ministério</strong> também libera acessos e altera o layout. Marque <strong>Líder</strong> para a pessoa aparecer nas listas de líder das famílias e visitas. A pessoa recebe um e-mail de confirmação.</p>
+  ${l.length?`<table class="stack"><thead><tr><th>Nome</th><th>Cargo / ministério</th><th>Telefone</th><th>E-mail</th><th>Situação</th><th>Nível</th><th>Líder</th><th>Ações</th></tr></thead><tbody>${l.map(a=>`<tr><td><strong>${esc(a.nome)}</strong><div class="muted small">${a.status==='dono'?'você':esc([a.comum,a.criado?'pedido em '+dataBR(a.criado.slice(0,10)):''].filter(Boolean).join(' · '))}</div></td><td>${esc(a.cargo)}</td><td class="n">${esc(a.telefone)}</td><td>${esc(a.email)}</td><td>${a.status==='dono'?'<span class="tag ok">Administrador</span>':tagAc(a.status)}</td>
+  <td>${a.status==='dono'?'<span class="muted small">Ministério (sempre)</span>':`<select data-papel="${esc(a.id)}" aria-label="Nível de acesso" style="min-width:140px">${NIVEIS.map(([k,n])=>`<option value="${k}"${(a.papel||'secretario')===k?' selected':''}>${n}</option>`).join('')}</select>`}</td>
+  <td><label class="chk"><input type="checkbox" data-lidernome="${esc(a.nome)}"${ehLider(a.nome)?' checked':''} aria-label="Marcar ${esc(a.nome)} como líder">Líder</label></td>
+  <td>${a.status==='dono'?'':`<span style="display:flex;gap:6px;flex-wrap:wrap">${a.status==='liberado'?`<button data-rev="${esc(a.id)}">Revogar</button><button data-mail="${esc(a.id)}">Reenviar e-mail</button>`:`<button class="pri" data-lib="${esc(a.id)}">Liberar</button>${a.status==='pendente'?`<button data-rec="${esc(a.id)}">Recusar</button>`:''}`}</span>`}</td></tr>`).join('')}</tbody></table>`
   :'<div class="empty">Ninguém pediu acesso ainda. Quando alguém abrir o link e se cadastrar, o pedido aparece aqui.</div>'}`;
 }
 async function enviarEmail(a){
@@ -726,6 +730,8 @@ view.addEventListener('input',e=>{if(e.target.id==='busca'){busca=e.target.value
 view.addEventListener('change',e=>{const t=e.target;
   if(t.id==='liderF'){liderF=t.value;render()}
   if(t.id==='tagF'){tagF=t.value;render()}
+  if(t.dataset.lidernome!==undefined){const n=t.dataset.lidernome.trim();if(!n)return;const ls=lideres().filter(x=>semAc(x)!==semAc(n));if(t.checked)ls.push(n);
+    cfg={...cfg,lideres:ls};(db?db.doc('config/geral').set(cfg):Promise.resolve()).then(()=>toast(t.checked?n+' agora é líder':n+' não é mais líder'),()=>{toast('Não foi possível salvar.');t.checked=!t.checked});render()}
   if(t.dataset.mvsel){const c=colunas().find(x=>x.id===t.value);moverFam(t.dataset.mvsel,t.value);if(c)toast('Movido para '+c.t)}
   if(t.dataset.papel){mudarPapel(t.dataset.papel,t.value)}
   if(t.dataset.sv){t.checked?selV.add(t.dataset.sv):selV.delete(t.dataset.sv);render()}
@@ -810,7 +816,7 @@ render();
     uid=u?u.uid:null;dono=!!(u&&u.email&&ADMINS.includes(u.email.toLowerCase()));uidPronto=true;c1=false;c2=false;liberado=false;meuAcesso=null;papel='';
     $('#sairBtn').hidden=!u;
     if(!u){status('');render();return}
-    if(!cad.email)cad.email=u.email||'';if(!cad.nome)cad.nome=u.displayName||'';
+    meuNome=u.displayName||'';meuEmail=u.email||'';if(!cad.email)cad.email=u.email||'';if(!cad.nome)cad.nome=u.displayName||'';
     const verAcessos=()=>{if(acSub)return;acSub=db.collection('acessos').onSnapshot(s=>{acessos=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{acSub=null})};
     if(dono){verAcessos();iniciarDados();render();return}
     status('');
