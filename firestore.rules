@@ -2,37 +2,46 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signed() { return request.auth != null; }
-    function admin() {
+    // Administrador principal (dono da plataforma).
+    function dono() {
       return signed() && request.auth.token.email_verified == true
         && request.auth.token.email.lower() in ['paulo.es.lourenco@gmail.com'];
     }
     function liberado() {
       return signed() && exists(/databases/$(database)/documents/liberados/$(request.auth.uid));
     }
-    function membro() { return admin() || liberado(); }
+    // Nível Ministério: faz tudo (libera acessos, altera layout, cadastra).
+    function ministerio() {
+      return dono() || (liberado()
+        && get(/databases/$(database)/documents/liberados/$(request.auth.uid)).data.get('papel', 'secretario') == 'ministerio');
+    }
+    // Qualquer liberado (Secretário ou Ministério) cadastra.
+    function membro() { return dono() || liberado(); }
 
-    // Nome da irmandade, líderes, colunas do quadro: todos leem, membros editam.
+    // Nome, líderes, colunas do quadro: todos leem, só o Ministério altera.
     match /config/{id} {
       allow read: if true;
-      allow write: if membro();
+      allow write: if ministerio();
     }
 
-    // Pedidos de acesso: cada pessoa cria/corrige o próprio enquanto pendente; só o admin decide.
+    // Pedidos de acesso: cada pessoa cria/corrige o próprio enquanto pendente; o Ministério decide.
     match /acessos/{uid} {
-      allow read: if admin() || (signed() && request.auth.uid == uid);
-      allow create: if signed() && request.auth.uid == uid && request.resource.data.status == 'pendente';
-      allow update: if admin() || (signed() && request.auth.uid == uid
-        && resource.data.status == 'pendente' && request.resource.data.status == 'pendente');
-      allow delete: if admin();
+      allow read: if ministerio() || (signed() && request.auth.uid == uid);
+      allow create: if signed() && request.auth.uid == uid && request.resource.data.status == 'pendente'
+        && !('papel' in request.resource.data);
+      allow update: if ministerio() || (signed() && request.auth.uid == uid
+        && resource.data.status == 'pendente' && request.resource.data.status == 'pendente'
+        && request.resource.data.get('papel', null) == resource.data.get('papel', null));
+      allow delete: if ministerio();
     }
 
-    // Quem está liberado: só o admin escreve.
+    // Quem está liberado e com qual nível: só o Ministério escreve.
     match /liberados/{uid} {
-      allow read: if admin() || (signed() && request.auth.uid == uid);
-      allow write: if admin();
+      allow read: if ministerio() || (signed() && request.auth.uid == uid);
+      allow write: if ministerio();
     }
 
-    // Dados da irmandade: só membros liberados.
+    // Dados da irmandade: Secretário e Ministério.
     match /familias/{id}  { allow read, write: if membro(); }
     match /visitas/{id}   { allow read, write: if membro(); }
     match /encontros/{id} { allow read, write: if membro(); }
