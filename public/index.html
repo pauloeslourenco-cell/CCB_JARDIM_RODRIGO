@@ -149,6 +149,8 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 
 <dialog id="dFam"><form id="fFam"></form></dialog>
 <dialog id="dEnc"><form id="fEnc"></form></dialog>
+<dialog id="dImp"><form id="fImp"></form></dialog>
+<input type="file" id="arqImp" accept=".xlsx,.xls,.csv" hidden>
 <dialog id="dVis"><form id="fVis"></form></dialog>
 <dialog id="dLote"><form id="fLote"></form></dialog>
 <dialog id="dCfg"><form id="fCfg">
@@ -214,7 +216,7 @@ function vFamilias(){
     .sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt'));
   return `<div class="bar"><input id="busca" type="search" placeholder="Buscar família, membro ou bairro" value="${esc(busca)}" aria-label="Buscar">${selTagF()}
   <div class="seg" role="group">${[['ativa','Ativas'],['pendente','Pendentes'],['inativa','Inativas'],['todas','Todas']].map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${filtro===k}">${l} ${cont(k)}</button>`).join('')}</div>
-  <button class="pri" id="novaFam">Nova família</button><button id="csv">Copiar planilha</button></div>
+  <button class="pri" id="novaFam">Nova família</button><button id="csv">Copiar planilha</button>${minis()||!db?'<button id="impBtn">Importar planilha</button>':''}</div>
   ${lista.length?`<table class="stack"><thead><tr><th>Família</th><th>Responsável</th><th>Membros</th><th>Bairro</th><th>Telefone</th><th>Presença</th></tr></thead><tbody>
   ${lista.map(f=>{const p=presenca(f.id),r=resp(f);return `<tr><td><button class="link" data-open="${esc(f.id)}">${esc(f.nome)}</button>${tagsDe(f).length?`<div>${tagsDe(f).map(chipTag).join('')}</div>`:''}${f.status==='pendente'?'<span class="tag">Aguardando aprovação</span>':f.status==='inativa'?'<span class="tag off">Inativa</span>':''}</td>
   <td>${esc(r.nome)}</td><td class="n">${(f.membros||[]).length}</td><td>${esc(f.bairro)}</td><td class="n">${esc(fmtTel(f.telefone||r.tel))}</td>
@@ -646,6 +648,57 @@ async function acaoAcesso(tipo,id){
   toast(erro==='mailto'?'Acesso liberado. Abri seu e-mail com a mensagem pronta: é só enviar.':erro?`Acesso liberado, mas o e-mail não foi enviado: ${erro}.`:`Acesso liberado e e-mail enviado para ${a.email}`);
 }
 
+
+// ---------- Importar planilha ----------
+let impLista=[],impVis=false;
+function carregarXLSX(){return window.XLSX?Promise.resolve():carregar('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js')}
+const semAc=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+function partirEndereco(txt){
+  let s=String(txt||'').trim(),cep='',cidade='',bairro='',rua='';
+  const mc=s.match(/\b(\d{5})-?(\d{3})\b/);if(mc)cep=mc[1]+'-'+mc[2];
+  let ps=s.split(/,\s*/).map(x=>x.trim()).filter(x=>x&&!/^brasil$/i.test(x)&&!/^\d{5}-?\d{3}$/.test(x));
+  const ic=ps.findIndex(x=>/ - [A-Z]{2}$/.test(x));if(ic>=0){cidade=ps[ic];ps.splice(ic,1)}
+  rua=ps.shift()||'';
+  if(rua.includes(' - ')){const i=rua.indexOf(' - ');bairro=rua.slice(i+3).trim();rua=rua.slice(0,i).trim()}
+  for(const x of ps){if(x.includes(' - ')){bairro=x.slice(x.indexOf(' - ')+3).trim()}}
+  return{endereco:rua,bairro,cidade:cidade||'São Paulo - SP',cep}
+}
+const MES={janeiro:1,fevereiro:2,marco:3,abril:4,maio:5,junho:6,julho:7,agosto:8,setembro:9,outubro:10,novembro:11,dezembro:12};
+function dataPlan(v){if(!v)return'';if(v instanceof Date)return isoL(v);const s=semAc(v);let m=s.match(/(\d{1,2}) de ([a-z]+) de (\d{4})/);if(m&&MES[m[2]])return `${m[3]}-${pad(MES[m[2]])}-${pad(+m[1])}`;
+  m=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(m)return `${m[3].length===2?'20'+m[3]:m[3]}-${pad(+m[2])}-${pad(+m[1])}`;return''}
+function lerPlanilha(file){return carregarXLSX().then(()=>file.arrayBuffer()).then(buf=>{
+  const wb=XLSX.read(buf,{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});
+  const cab=(rows[0]||[]).map(semAc);const col=(...ns)=>cab.findIndex(c=>ns.some(n=>c.includes(n)));
+  const C={nome:col('nome'),comum:col('comum'),tel:col('telefone','celular'),end:col('endereco'),num:col('numero'),comp:col('complemento'),data:col('data'),sens:col('sensivel')};
+  if(C.nome<0)throw new Error('Não achei a coluna “Nome da Família” na primeira linha.');
+  const chave=(n,t)=>semAc(n)+'|'+String(t||'').replace(/\D/g,'');const exist=new Set(fams.map(f=>chave(f.nome,f.telefone)));
+  return rows.slice(1).filter(r=>String(r[C.nome]||'').trim()).map(r=>{const e=partirEndereco(C.end>=0?r[C.end]:'');const v=x=>C[x]>=0?String(r[C[x]]??'').trim():'';
+    const comp=v('comp');const f={nome:v('nome'),telefone:fmtTel(v('tel')),...e,numero:v('num'),complemento:/^[-–]?$/.test(comp)?'':comp,comum:v('comum')||cfg.comum||'',
+      status:'ativa',membros:[{nome:v('nome'),papel:'Responsável',tel:fmtTel(v('tel'))}],obs:'',tags:v('sens')&&!/^(nao|não|n|-)$/i.test(v('sens'))?['visita-sensivel']:[],importado:new Date().toISOString()};
+    return{f,data:dataPlan(C.data>=0?r[C.data]:''),dup:exist.has(chave(f.nome,f.telefone))}})})}
+function desenharImp(){const novas=impLista.filter(x=>!x.dup),dup=impLista.length-novas.length,comData=novas.filter(x=>x.data).length;
+  $('#fImp').innerHTML=`<h2>Importar planilha</h2>
+  <p style="margin:0"><strong>${novas.length}</strong> famílias novas para importar${dup?` · <span class="muted">${dup} já cadastradas (serão puladas)</span>`:''}.</p>
+  <div class="scroll" style="max-height:40vh;overflow:auto"><table class="stack"><thead><tr><th>Família</th><th>Telefone</th><th>Rua e número</th><th>Bairro</th><th>CEP</th></tr></thead><tbody>
+  ${impLista.slice(0,60).map(({f,dup})=>`<tr${dup?' style="opacity:.45"':''}><td>${esc(f.nome)}${dup?' <span class="tag off">já existe</span>':''}</td><td class="n">${esc(f.telefone)}</td><td>${esc([f.endereco,f.numero].filter(Boolean).join(', '))}${f.complemento?` <span class="muted small">(${esc(f.complemento)})</span>`:''}</td><td>${esc(f.bairro)}</td><td class="n">${esc(f.cep)}</td></tr>`).join('')}</tbody></table></div>
+  ${impLista.length>60?`<p class="muted small" style="margin:0">Mostrando as 60 primeiras de ${impLista.length}.</p>`:''}
+  ${comData?`<label style="display:flex;flex-direction:row;gap:10px;align-items:center;color:var(--ink);font-size:15px"><input type="checkbox" id="impVis"${impVis?' checked':''} style="width:20px;min-height:20px">Também criar as visitas com a data da planilha (${comData} visitas, status “A visitar”)</label>`:''}
+  <div id="impProg" class="muted small"></div>
+  <div class="acts"><span></span><div style="display:flex;gap:10px"><button type="button" data-close>Cancelar</button><button class="pri" id="impOk"${novas.length?'':' disabled'}>Importar ${novas.length} famílias</button></div></div>`}
+async function executarImp(){const novas=impLista.filter(x=>!x.dup);if(!novas.length)return;const btn=$('#impOk');btn.disabled=true;const prog=$('#impProg');
+  if(novas.some(x=>x.f.tags.includes('visita-sensivel'))&&!tagsCfg().some(t=>t.id==='visita-sensivel'))await salvarTags([...tagsCfg(),{id:'visita-sensivel',nome:'Visita sensível',cor:'#c4541a'}]);
+  let n=proxNum(),ok=0;const ops=[];
+  for(const x of novas){const id=novoId();ops.push(['familias',id,x.f]);if(impVis&&x.data)ops.push(['visitas',novoId(),{numero:n++,familiaId:id,familiaNome:x.f.nome,data:x.data,hora:'',duracao:60,lider:'',visitantes:[],equipe:'',status:'agendada',anotacoes:''}])}
+  try{
+    if(db&&db.batch){for(let i=0;i<ops.length;i+=400){const b=db.batch();ops.slice(i,i+400).forEach(([c,id,d])=>b.set(db.collection(c).doc(id),d));await b.commit();ok=Math.min(ops.length,i+400);prog.textContent=`Gravando… ${ok} de ${ops.length}`}}
+    else{for(const [c,id,d] of ops){await salvar(c,id,d);ok++;if(ok%20===0)prog.textContent=`Gravando… ${ok} de ${ops.length}`}}
+    $('#dImp').close();toast(`${novas.length} famílias importadas${impVis?' com as visitas':''}`);
+  }catch(e){prog.textContent='Parou no meio: '+(e&&e.code==='permission-denied'?'sem permissão.':'erro de conexão.')+' Abra a planilha de novo para importar o que faltou (as já gravadas serão puladas).';btn.disabled=false}}
+$('#fImp').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.hasAttribute('data-close'))$('#dImp').close()});
+$('#fImp').addEventListener('change',e=>{if(e.target.id==='impVis')impVis=e.target.checked});
+$('#fImp').addEventListener('submit',e=>{e.preventDefault();executarImp()});
+$('#arqImp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;toast('Lendo a planilha…');
+  try{impLista=await lerPlanilha(f);impVis=false;desenharImp();$('#dImp').showModal()}catch(er){toast(er&&er.message?er.message:'Não consegui ler essa planilha.')}});
 const view=$('#view');
 function rota(){const h=location.hash.slice(1);if(/^v-[a-z0-9]+$/.test(h))return'visitas';return['familias','quadro','visitas','encontros','inscricao','acessos'].includes(h)?h:'familias'}
 function checarQR(){const h=location.hash.slice(1);if(!/^v-[a-z0-9]+$/.test(h))return;const id=h.slice(2);if(vis.some(v=>v.id===id)){abrirDepois=null;if(!$('#dVis').open)abrirVis(id)}else abrirDepois=id}
@@ -685,6 +738,7 @@ view.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)retur
   if(t.dataset.open)abrirFam(t.dataset.open);
   if(t.id==='novaFam')abrirFam(null);
   if(t.id==='csv')copiarCSV();
+  if(t.id==='impBtn')$('#arqImp').click();
   if(t.id==='novoEnc')abrirEnc(null);
   if(t.dataset.enc)abrirEnc(t.dataset.enc);
   if(t.dataset.mes){mes=+t.dataset.mes;render()}
