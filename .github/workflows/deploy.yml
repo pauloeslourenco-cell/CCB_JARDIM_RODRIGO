@@ -8,12 +8,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Conferir a chave (sem mostrar o conteúdo)
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then echo "::error::O segredo FIREBASE_SERVICE_ACCOUNT está vazio ou não existe neste repositório."; exit 1; fi
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print('tipo:',d.get('type'),'| projeto:',d.get('project_id'),'| conta:',d.get('client_email','').split('@')[0][:12]+'…')" "$RUNNER_TEMP/sa.json" || { echo "::error::O conteúdo do segredo não é um JSON válido. Cole o arquivo .json inteiro, sem cortes."; exit 1; }
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Credenciais
-        run: echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' > "$RUNNER_TEMP/sa.json"
       - name: Publicar site e regras
-        env:
-          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
-        run: npx --yes firebase-tools@13 deploy --only hosting,firestore:rules --non-interactive
+        run: npx --yes firebase-tools@13 deploy --only hosting,firestore:rules --non-interactive --project ccb-jardim-rodrigo
