@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function admin() {
+      return signed() && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in ['paulo.es.lourenco@gmail.com'];
+    }
+    function liberado() {
+      return signed() && exists(/databases/$(database)/documents/liberados/$(request.auth.uid));
+    }
+    function membro() { return admin() || liberado(); }
+
+    // Nome da irmandade, líderes, colunas do quadro: todos leem, membros editam.
+    match /config/{id} {
+      allow read: if true;
+      allow write: if membro();
+    }
+
+    // Pedidos de acesso: cada pessoa cria/corrige o próprio enquanto pendente; só o admin decide.
+    match /acessos/{uid} {
+      allow read: if admin() || (signed() && request.auth.uid == uid);
+      allow create: if signed() && request.auth.uid == uid && request.resource.data.status == 'pendente';
+      allow update: if admin() || (signed() && request.auth.uid == uid
+        && resource.data.status == 'pendente' && request.resource.data.status == 'pendente');
+      allow delete: if admin();
+    }
+
+    // Quem está liberado: só o admin escreve.
+    match /liberados/{uid} {
+      allow read: if admin() || (signed() && request.auth.uid == uid);
+      allow write: if admin();
+    }
+
+    // Dados da irmandade: só membros liberados.
+    match /familias/{id}  { allow read, write: if membro(); }
+    match /visitas/{id}   { allow read, write: if membro(); }
+    match /encontros/{id} { allow read, write: if membro(); }
+    match /ceps/{id}      { allow read, write: if membro(); }
+  }
+}
