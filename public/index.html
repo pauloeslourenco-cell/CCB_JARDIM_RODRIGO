@@ -126,6 +126,20 @@ body.gated nav,body.gated #stats,body.gated #cfgBtn{display:none}
 .tgsel{display:flex;flex-wrap:wrap;gap:6px}.tgb{min-height:36px;border-radius:99px;border:1px solid var(--c);color:var(--c);background:transparent;padding:0 14px}.tgb.on{background:var(--c);color:#fff}
 .tgnew{display:grid;grid-template-columns:minmax(0,1fr) 130px auto;gap:8px}
 .chk{display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px;min-height:44px;cursor:pointer}.chk input{width:20px;min-height:20px;accent-color:var(--wine2)}
+.mtabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.mtabs button{flex:none;border-radius:99px;min-height:40px;padding:0 16px;display:flex;gap:8px;align-items:center}
+.mtabs button span{font-size:12px;color:var(--mut)}
+.mtabs button[aria-selected=true]{background:var(--wine2);border-color:var(--wine2);color:#fff}.mtabs button[aria-selected=true] span{color:#f3d9df}
+.mtadd{background:transparent;border-style:dashed}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.mhead h2{font-size:26px}
+.mstats{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:14px}
+.mstot{grid-row:span 2;display:grid;text-align:center}.mstot b{font:400 30px/1 Marcellus,serif;color:var(--wine2)}.mstot span{font-size:12px;color:var(--mut);max-width:90px}
+.msbar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--soft)}.msbar i{display:block;height:100%}
+.mslist{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px}.mslist span{display:flex;align-items:center;gap:6px;white-space:nowrap}.mslist i,.dot{display:inline-block;width:10px;height:10px;border-radius:3px}.mslist em{color:var(--mut);font-style:normal}
+.dot{margin-right:8px;vertical-align:1px}
+.ctop{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}.rm{min-height:28px;padding:0 8px;font-size:12px;border:0;background:transparent;color:var(--mut)}.rm.conf{color:#b3261e;font-weight:600}
+.misrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,180px);gap:8px;align-items:center}.misrow select{min-height:40px}
+@media(max-width:600px){.mstats{grid-template-columns:1fr}.mstot{grid-row:auto;display:flex;gap:8px;align-items:baseline;text-align:left}.mstot span{max-width:none}}
 .mv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:8px}.mv button,.mv select{min-height:36px;padding:0 8px;font-size:13px}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 @media(max-width:600px){.grid2{grid-template-columns:1fr}
@@ -145,12 +159,14 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <div id="status">Carregando…</div>
 </div></header>
 <nav><div class="wrap">
-  <a href="#familias">Famílias</a><a href="#quadro">Quadro</a><a href="#visitas">Visitas</a><a href="#encontros">Encontros</a><a href="#inscricao">Ficha de inscrição</a><a href="#acessos" id="navAc" hidden>Acessos <span id="pendN" class="tag" hidden></span></a>
+  <a href="#familias">Famílias</a><a href="#quadros">Quadros</a><a href="#visitas">Visitas</a><a href="#encontros">Encontros</a><a href="#inscricao">Ficha de inscrição</a><a href="#acessos" id="navAc" hidden>Acessos <span id="pendN" class="tag" hidden></span></a>
 </div></nav>
-<main class="band" style="padding-top:24px"><div class="wrap" id="view"></div></main>
+<main class="band" style="padding-top:24px"><div class="wrap" id="view"></div><p class="wrap muted small" style="margin-top:28px;text-align:right">Versão 1.1</p></main>
 
 <dialog id="dFam"><form id="fFam"></form></dialog>
 <dialog id="dEnc"><form id="fEnc"></form></dialog>
+<dialog id="dAdd"><form id="fAdd"></form></dialog>
+<dialog id="dMis"><form id="fMis"></form></dialog>
 <dialog id="dImp"><form id="fImp"></form></dialog>
 <input type="file" id="arqImp" accept=".xlsx,.xls,.csv" hidden>
 <dialog id="dVis"><form id="fVis"></form></dialog>
@@ -175,7 +191,7 @@ const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agos
 const PAPEIS=['Responsável','Cônjuge','Filho(a)','Pai/Mãe','Avô/Avó','Outro'];
 let db=null,fams=[],encs=[],cfg={nome:'Irmandade da CCB Jardim Rodrigo',setor:'',comum:'Jardim Rodrigo',lideres:['João'],tags:[{id:'reuniao-familiar',nome:'Reunião Familiar',cor:'#1f6fb2'}]};
 let filtro='ativa',busca='',mes=new Date().getMonth(),edit=null,encEdit=null,confirmDel=false,enviado=false;
-const local={familias:new Map(),encontros:new Map(),visitas:new Map()};
+const local={familias:new Map(),encontros:new Map(),visitas:new Map(),missoes:new Map(),cartoes:new Map()};
 const ST=[['realizada','Visita realizada'],['nao_possivel','Não foi possível realizar'],['nao_quis','Não quis receber'],['ausentes','Não estavam em casa'],['end_incompleto','Endereço incompleto']];
 const stLabel=k=>!k||k==='agendada'?'A visitar':(ST.find(s=>s[0]===k)||[0,k])[1];
 const URL_APP=location.origin+location.pathname;
@@ -196,7 +212,7 @@ async function apagar(col,id){
   try{ if(db) await db.collection(col).doc(id).delete(); else{local[col].delete(id);sync(col)} return true}
   catch(e){toast('Não foi possível excluir.');return false}
 }
-function sync(col){const a=[...local[col]].map(([id,d])=>({id,...d}));if(col==='familias')fams=a;else if(col==='visitas')vis=a;else encs=a;render()}
+function sync(col){const a=[...local[col]].map(([id,d])=>({id,...d}));if(col==='familias')fams=a;else if(col==='visitas')vis=a;else if(col==='missoes')missoes=a;else encs=a;render()}
 
 function presenca(id){const v=encs.filter(e=>(e.presentes||[]).length);if(!v.length)return null;return Math.round(100*v.filter(e=>e.presentes.includes(id)).length/v.length)}
 
@@ -274,9 +290,10 @@ function camposFam(){
   <label>Observações (pedidos de oração, necessidades, etc.)<textarea data-k="obs">${esc(f.obs)}</textarea></label>`;
 }
 
-function abrirFam(id){
+function abrirFam(id,naMissao){
   const f=fams.find(x=>x.id===id);
   edit=f?JSON.parse(JSON.stringify(f)):{id:novoId(),nome:'',telefone:'',endereco:'',bairro:'',obs:'',status:'ativa',membros:[{nome:'',papel:'Responsável',tel:''}]};
+  edit._mis={};Object.entries(edit.missoes||{}).forEach(([m,v])=>{if(v&&v.etapa)edit._mis[m]=v.etapa});if(!f&&naMissao)edit._mis[naMissao]=colunas()[0].id;
   confirmDel=false;desenharFam();$('#dFam').showModal();
 }
 const CORES=[['#8a2a42','Vinho'],['#b07d12','Dourado'],['#2e7d4f','Verde'],['#1f6fb2','Azul'],['#7b4bb7','Roxo'],['#c4541a','Laranja'],['#4b5563','Cinza'],['#0e7f7f','Turquesa']];
@@ -293,7 +310,7 @@ function blocoTags(){const on=edit.tags||[];
 function desenharFam(){
   const novo=!fams.some(x=>x.id===edit.id);
   $('#fFam').innerHTML=`<h2>${novo?'Nova família':esc(edit.nome)}</h2>${camposFam()}
-  <div class="grid2"><label>Etapa no quadro<select data-k="etapa">${colunas().map(c=>`<option value="${esc(c.id)}"${(edit.etapa||colunas()[0].id)===c.id?' selected':''}>${esc(c.t)}</option>`).join('')}</select></label><label>Líder responsável<select data-k="lider">${optLider(edit.lider)}</select></label><label>Situação<select data-k="status">${[['ativa','Ativa'],['pendente','Pendente de aprovação'],['inativa','Inativa']].map(([k,l])=>`<option value="${k}"${edit.status===k?' selected':''}>${l}</option>`).join('')}</select></label></div>
+  ${blocoMissoes()}<div class="grid2"><label>Líder responsável<select data-k="lider">${optLider(edit.lider)}</select></label><label>Situação<select data-k="status">${[['ativa','Ativa'],['pendente','Pendente de aprovação'],['inativa','Inativa']].map(([k,l])=>`<option value="${k}"${edit.status===k?' selected':''}>${l}</option>`).join('')}</select></label></div>
   ${blocoTags()}
   <div class="acts"><div>${novo?'':`<button type="button" class="dan" id="delFam">${confirmDel?'Confirmar exclusão':'Excluir família'}</button>`}</div>
   <div style="display:flex;gap:10px"><button type="button" data-close>Cancelar</button><button class="pri">Salvar</button></div></div>`;
@@ -329,6 +346,8 @@ function ligarCampos(root,redraw){
     if(t.dataset.rm){edit.membros.splice(+t.dataset.rm,1);redraw()}});
 }
 ligarCampos($('#fFam'),desenharFam);
+$('#fFam').addEventListener('change',e=>{const t=e.target;if(t.dataset.misin){const s=t.closest('.misrow').querySelector('select');if(t.checked){edit._mis[t.dataset.misin]=s.value;s.disabled=false}else{delete edit._mis[t.dataset.misin];s.disabled=true}}
+  if(t.dataset.miset&&edit._mis[t.dataset.miset])edit._mis[t.dataset.miset]=t.value});
 $('#fFam').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.tg){const s=new Set(edit.tags||[]);s.has(t.dataset.tg)?s.delete(t.dataset.tg):s.add(t.dataset.tg);edit.tags=[...s];t.classList.toggle('on');t.setAttribute('aria-pressed',s.has(t.dataset.tg));return}
   if(t.id==='tgAdd'){const nome=$('#tgNome').value.trim();if(!nome){$('#tgNome').focus();return}
@@ -336,7 +355,7 @@ $('#fFam').addEventListener('click',async e=>{const t=e.target.closest('button')
     if(!ex&&!await salvarTags([...tagsCfg(),tg]))return;edit.tags=[...new Set([...(edit.tags||[]),tg.id])];desenharFam();toast(ex?'Tag aplicada':'Tag criada e aplicada');return}
   if(t.hasAttribute('data-close'))$('#dFam').close();
   if(t.id==='delFam'){if(!confirmDel){confirmDel=true;desenharFam();return}if(await apagar('familias',edit.id)){$('#dFam').close();toast('Família excluída')}}});
-$('#fFam').addEventListener('submit',async e=>{e.preventDefault();const {id,...d}=edit;d.membros=d.membros.filter(m=>m.nome.trim());d.atualizado=new Date().toISOString();
+$('#fFam').addEventListener('submit',async e=>{e.preventDefault();const {id,_mis,...d}=edit;aplicarMissoes(d);d.membros=d.membros.filter(m=>m.nome.trim());d.atualizado=new Date().toISOString();
   if(await salvar('familias',id,d)){guardarCep(d);$('#dFam').close();toast('Família salva')}});
 
 function abrirEnc(id){
@@ -384,27 +403,121 @@ const dataExt=s=>{if(!s)return'';const[a,m,d]=s.split('-');return `${+d} de ${ME
 const tagSt=k=>`<span class="tag ${k==='realizada'?'ok':!k||k==='agendada'?'':'no'}">${esc(stLabel(k))}</span>`;
 let arrastando=null,editCols=false;
 
+// ---------- Missões (quadros) ----------
+let missoes=[],missaoSel=(()=>{try{return localStorage.getItem('missaoSel')||''}catch(e){return''}})(),carregouMis=false,carregouCart=false,carregouFam=false,migrou=false;
+const CORCOL=['#9aa3ad','#c8962e','#1f6fb2','#2e7d4f','#7b4bb7','#c4541a','#0e7f7f','#8a2a42'];
+const misAtivas=()=>missoes.filter(m=>!m.arquivada).sort((a,b)=>(a.ordem||0)-(b.ordem||0)||(a.criada||'').localeCompare(b.criada||''));
+const cartaoId=(m,f)=>`${m}__${f}`;
+let _cartCache=null,_cartFams=null;
+function todosCartoes(){if(_cartFams===fams&&_cartCache)return _cartCache;_cartFams=fams;
+  _cartCache=fams.flatMap(f=>Object.entries(f.missoes||{}).filter(([,v])=>v&&typeof v==='object').map(([m,v])=>({id:cartaoId(m,f.id),missaoId:m,familiaId:f.id,etapa:v.etapa,ordem:v.ordem||0})));return _cartCache}
+const partirCid=cid=>{const i=cid.indexOf('__');return[cid.slice(0,i),cid.slice(i+2)]};
+const cartoesDe=m=>todosCartoes().filter(c=>c.missaoId===m);
+const nomeMissao=id=>(missoes.find(m=>m.id===id)||{}).nome||'';
+function setMissao(id){missaoSel=id;try{localStorage.setItem('missaoSel',id)}catch(e){}}
+// ops: ['mis', listaDeMissoes] | ['card', famId, missaoId, {etapa,ordem}|null(remove)] | ['cardUpd', famId, missaoId, {etapa?,ordem?}]
+async function gravarLote(ops){
+  const FV=window.firebase&&firebase.firestore&&firebase.firestore.FieldValue;
+  if(db&&db.batch&&FV){for(let i=0;i<ops.length;i+=400){const b=db.batch();ops.slice(i,i+400).forEach(o=>{
+      if(o[0]==='mis')b.set(db.doc('config/missoes'),{lista:o[1]});
+      else{const [t,fid,mid,v]=o;const r=db.collection('familias').doc(fid);
+        if(t==='card')b.update(r,{['missoes.'+mid]:v?{etapa:v.etapa,ordem:v.ordem||0}:FV.delete()});
+        else{const up={};if(v.etapa!==undefined)up['missoes.'+mid+'.etapa']=v.etapa;if(v.ordem!==undefined)up['missoes.'+mid+'.ordem']=v.ordem;b.update(r,up)}}});
+    await b.commit()}return true}
+  // modo sem Firebase (demonstração/teste): aplica direto
+  for(const o of ops){if(o[0]==='mis'){missoes=o[1].map(x=>({...x}));if(db)await db.doc('config/missoes').set({lista:o[1]});continue}
+    const [t,fid,mid,v]=o;const f=fams.find(x=>x.id===fid);if(!f)continue;const {id:_,...d}=JSON.parse(JSON.stringify(f));d.missoes=d.missoes||{};
+    if(t==='card'){if(v)d.missoes[mid]={etapa:v.etapa,ordem:v.ordem||0};else delete d.missoes[mid]}else d.missoes[mid]={...(d.missoes[mid]||{}),...v};
+    await salvar('familias',fid,d)}
+  render();return true}
+const listaMis=()=>missoes.map(({id,nome,criada,ordem,arquivada})=>({id,nome,criada:criada||'',ordem:ordem||0,arquivada:!!arquivada}));
+async function migrarMissao(){
+  if(migrou||!carregouMis||!carregouFam||!(minis()||!db)||missoes.length)return;migrou=true;
+  const cs=colunas(),ok=new Set(cs.map(c=>c.id)),agora=new Date().toISOString(),mid='missao-fraternal';
+  const ops=[['mis',[{id:mid,nome:'Missão Fraternal',criada:agora,ordem:0,arquivada:false}]]];
+  fams.filter(f=>f.status!=='inativa'&&!(f.missoes&&f.missoes[mid])).forEach(f=>ops.push(['card',f.id,mid,{etapa:ok.has(f.etapa)?f.etapa:cs[0].id,ordem:f.ordem||0}]));
+  try{await gravarLote(ops);setMissao(mid);toast('Quadro atual convertido na missão “Missão Fraternal”')}catch(e){migrou=false}
+}
+function painelMissao(cards,cs){
+  const tot=cards.length;if(!tot)return'';
+  const n=c=>cards.filter(x=>x.etapa===c.id).length;
+  return `<div class="mstats"><div class="mstot"><b>${tot}</b><span>famílias nesta missão</span></div>
+  <div class="msbar" role="img" aria-label="Distribuição por coluna">${cs.map((c,i)=>{const k=n(c);return k?`<i style="width:${(100*k/tot).toFixed(2)}%;background:${CORCOL[i%CORCOL.length]}" title="${esc(c.t)}: ${k}"></i>`:''}).join('')}</div>
+  <div class="mslist">${cs.map((c,i)=>{const k=n(c);return `<span><i style="background:${CORCOL[i%CORCOL.length]}"></i>${esc(c.t)} <b>${k}</b> <em>${Math.round(100*k/tot)}%</em></span>`}).join('')}</div></div>`;
+}
 function vQuadro(){
+  const ms=misAtivas();if(!ms.some(m=>m.id===missaoSel))setMissao(ms[0]?ms[0].id:'');
+  const M=ms.find(m=>m.id===missaoSel),pode=minis()||!db;
+  const abas=`<div class="mtabs" role="tablist">${ms.map(m=>`<button role="tab" data-missao="${esc(m.id)}" aria-selected="${m.id===missaoSel}">${esc(m.nome)}<span>${cartoesDe(m.id).length}</span></button>`).join('')}${pode?'<button id="novaMissao" class="mtadd">+ Nova missão</button>':''}</div>`;
+  if(!M)return abas+`<div class="empty">${missoes.length?'Todas as missões estão arquivadas.':(carregouMis?'Nenhuma missão ainda.':'Carregando missões…')} ${pode?'Clique em “+ Nova missão” para criar um quadro.':'O Ministério cria as missões.'}</div>`;
   const cs=colunas(),q=busca.toLowerCase(),ids=new Set(cs.map(c=>c.id));
-  const at=fams.filter(f=>f.status!=='inativa'&&(!tagF||(f.tags||[]).includes(tagF))&&(!q||[f.nome,f.bairro,...(f.membros||[]).map(m=>m.nome)].join(' ').toLowerCase().includes(q)));
-  const col=f=>ids.has(f.etapa)?f.etapa:cs[0].id;
-  return `<div class="bar"><input id="busca" type="search" placeholder="Buscar no quadro" value="${esc(busca)}" aria-label="Buscar">${selTagF()}${minis()||!db?`<button id="editCols">${editCols?'Concluir colunas':'Editar colunas'}</button>`:''}<button class="pri" id="novaFam">Nova família</button></div>
-  <div class="board">${cs.map((c,ci)=>{const cards=at.filter(f=>col(f)===c.id).sort((a,b)=>(a.ordem||0)-(b.ordem||0)||(a.nome||'').localeCompare(b.nome||'','pt'));
-  return `<section class="col" data-col="${esc(c.id)}"><header>${editCols?`<input data-coltit="${ci}" value="${esc(c.t)}" aria-label="Título da coluna"><div class="colacts"><button data-colmv="${ci}" data-d="-1" aria-label="Mover coluna para a esquerda">‹</button><button data-colmv="${ci}" data-d="1" aria-label="Mover coluna para a direita">›</button><button class="dan" data-coldel="${ci}" aria-label="Excluir coluna">✕</button></div>`:`<h3>${esc(c.t)}</h3><span class="muted small">${cards.length}</span>`}</header>
-  <div class="cards">${cards.map(f=>{const vs=vis.filter(v=>v.familiaId===f.id).sort((a,b)=>(b.data||'').localeCompare(a.data||''));const r=resp(f);
-  return `<article class="card" draggable="true" data-card="${esc(f.id)}"><button class="link" data-open="${esc(f.id)}">${esc(f.nome)}</button>${tagsDe(f).length?`<div>${tagsDe(f).map(chipTag).join('')}</div>`:''}
+  const todos=cartoesDe(M.id).map(c=>({...c,etapa:ids.has(c.etapa)?c.etapa:cs[0].id,f:fams.find(f=>f.id===c.familiaId)}));
+  const vis_=todos.filter(c=>c.f.status!=='inativa'&&(!tagF||(c.f.tags||[]).includes(tagF))&&(!q||[c.f.nome,c.f.bairro,c.f.lider,...(c.f.membros||[]).map(m=>m.nome)].join(' ').toLowerCase().includes(q)));
+  return abas+`<div class="mhead"><h2>${esc(M.nome)}</h2>${pode?`<button id="editMissao" data-m="${esc(M.id)}">Renomear / arquivar</button>`:''}</div>
+  ${painelMissao(todos,cs)}
+  <div class="bar"><input id="busca" type="search" placeholder="Buscar nesta missão" value="${esc(busca)}" aria-label="Buscar">${selTagF()}<button class="pri" id="addFams">Adicionar famílias</button>${pode?`<button id="editCols">${editCols?'Concluir colunas':'Editar colunas'}</button>`:''}<button id="novaFam">Nova família</button></div>
+  <div class="board">${cs.map((c,ci)=>{const cards=vis_.filter(x=>x.etapa===c.id).sort((a,b)=>(a.ordem||0)-(b.ordem||0)||(a.f.nome||'').localeCompare(b.f.nome||'','pt'));
+  return `<section class="col" data-col="${esc(c.id)}"><header>${editCols?`<input data-coltit="${ci}" value="${esc(c.t)}" aria-label="Título da coluna"><div class="colacts"><button data-colmv="${ci}" data-d="-1" aria-label="Mover coluna para a esquerda">‹</button><button data-colmv="${ci}" data-d="1" aria-label="Mover coluna para a direita">›</button><button class="dan" data-coldel="${ci}" aria-label="Excluir coluna">✕</button></div>`:`<h3><i class="dot" style="background:${CORCOL[ci%CORCOL.length]}"></i>${esc(c.t)}</h3><span class="muted small">${cards.length}</span>`}</header>
+  <div class="cards">${cards.map(k=>{const f=k.f;const vs=vis.filter(v=>v.familiaId===f.id&&(!v.missaoId||v.missaoId===M.id)).sort((a,b)=>(b.data||'').localeCompare(a.data||''));const r=resp(f);
+  return `<article class="card" draggable="true" data-card="${esc(k.id)}"><div class="ctop"><button class="link" data-open="${esc(f.id)}">${esc(f.nome)}</button><button class="rm" data-rmcard="${esc(k.id)}" aria-label="Tirar desta missão" title="Tirar desta missão">✕</button></div>${tagsDe(f).length?`<div>${tagsDe(f).map(chipTag).join('')}</div>`:''}
   <div class="muted small">${esc(r.nome||'')}${f.bairro?' · '+esc(f.bairro):''}</div>
   ${f.lider?`<div class="small">Líder: <strong>${esc(f.lider)}</strong></div>`:''}
   ${vs[0]?`<div class="small" style="margin-top:6px">${esc(AB[dow(vs[0].data)]||'')} ${esc(dataBR(vs[0].data))}${vs[0].hora?' · '+esc(vs[0].hora):''} ${tagSt(vs[0].status)}</div>`:''}
-  ${f.status==='pendente'?'<span class="tag">Aguardando aprovação</span>':''}
-  <div class="mv"><select data-mvsel="${esc(f.id)}" aria-label="Mover para a coluna">${cs.map(x=>`<option value="${esc(x.id)}"${x.id===c.id?' selected':''}>${x.id===c.id?'':'→ '}${esc(x.t)}</option>`).join('')}</select><button data-novavis="${esc(f.id)}">Agendar visita</button></div></article>`}).join('')||'<div class="muted small" style="padding:10px">Arraste cartões para cá</div>'}</div></section>`}).join('')}
+  <div class="mv"><select data-mvsel="${esc(k.id)}" aria-label="Mover para a coluna">${cs.map(x=>`<option value="${esc(x.id)}"${x.id===c.id?' selected':''}>${x.id===c.id?'':'→ '}${esc(x.t)}</option>`).join('')}</select><button data-novavis="${esc(f.id)}">Agendar visita</button></div></article>`}).join('')||'<div class="muted small" style="padding:10px">Arraste cartões para cá</div>'}</div></section>`}).join('')}
   ${editCols?'<button id="addCol" class="col add">+ Nova coluna</button>':''}</div>`;
 }
-async function moverFam(id,etapa,ordem){
-  const f=fams.find(x=>x.id===id);if(!f||(f.etapa===etapa&&ordem===undefined))return;
-  const {id:_,...d}=f;d.etapa=etapa;if(ordem!==undefined)d.ordem=ordem;
-  if(db){try{await db.collection('familias').doc(id).update({etapa,...(ordem!==undefined?{ordem}:{})})}catch(e){toast('Não foi possível mover o cartão.')}}else{local.familias.set(id,d);sync('familias')}
+async function moverCartao(id,etapa,ordem){
+  const c=todosCartoes().find(x=>x.id===id);if(!c||(c.etapa===etapa&&ordem===undefined))return;
+  const d={etapa,...(ordem!==undefined?{ordem}:{})};
+  try{await gravarLote([['cardUpd',c.familiaId,c.missaoId,d]])}catch(e){toast('Não foi possível mover o cartão.')}
 }
+// diálogo: adicionar famílias à missão
+let addSel=new Set(),addBusca='',addTag='',addCol='';
+function abrirAdd(){addSel=new Set();addBusca='';addTag='';addCol=colunas()[0].id;desenharAdd();$('#dAdd').showModal()}
+function listaAdd(){const ja=new Set(cartoesDe(missaoSel).map(c=>c.familiaId)),q=semAc(addBusca);
+  return fams.filter(f=>f.status!=='inativa'&&!ja.has(f.id)&&(!addTag||(f.tags||[]).includes(addTag))&&(!q||semAc([f.nome,f.bairro,f.lider].join(' ')).includes(q))).sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt'))}
+function desenharAdd(){const l=listaAdd();
+  $('#fAdd').innerHTML=`<h2>Adicionar famílias a “${esc(nomeMissao(missaoSel))}”</h2><p class="muted" style="margin:0">Aparecem só as famílias que ainda não estão nesta missão.</p>
+  <div class="grid2"><label>Buscar<input id="addQ" type="search" value="${esc(addBusca)}" placeholder="Nome, bairro ou líder"></label>
+  <label>Filtrar por tag<select id="addT"><option value="">Todas</option>${tagsCfg().map(t=>`<option value="${esc(t.id)}"${t.id===addTag?' selected':''}>${esc(t.nome)}</option>`).join('')}</select></label>
+  <label>Colocar na coluna<select id="addC">${colunas().map(c=>`<option value="${esc(c.id)}"${c.id===addCol?' selected':''}>${esc(c.t)}</option>`).join('')}</select></label></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span class="muted small" id="addN">${addSel.size} marcadas · ${l.length} disponíveis</span><span style="display:flex;gap:8px"><button type="button" id="addTodas">Marcar todas da lista</button><button type="button" id="addLimpa">Limpar</button></span></div>
+  <div class="checks" id="addList">${l.map(f=>`<label><input type="checkbox" data-addf="${esc(f.id)}"${addSel.has(f.id)?' checked':''}>${esc(f.nome)}${f.bairro?` <span class="muted small">· ${esc(f.bairro)}</span>`:''}</label>`).join('')||'<div class="empty">Nenhuma família disponível com esse filtro.</div>'}</div>
+  <div class="acts"><span></span><div style="display:flex;gap:10px"><button type="button" data-close>Cancelar</button><button class="pri" id="addOk">Adicionar ${addSel.size||''}</button></div></div>`}
+const fAdd=$('#fAdd');
+fAdd.addEventListener('input',e=>{const t=e.target;if(t.id==='addQ'){addBusca=t.value;const p=t.selectionStart;desenharAdd();const n=$('#addQ');n.focus();n.setSelectionRange(p,p)}
+  if(t.dataset.addf){t.checked?addSel.add(t.dataset.addf):addSel.delete(t.dataset.addf);$('#addN').textContent=`${addSel.size} marcadas · ${listaAdd().length} disponíveis`;$('#addOk').textContent='Adicionar '+(addSel.size||'')}});
+fAdd.addEventListener('change',e=>{const t=e.target;if(t.id==='addT'){addTag=t.value;desenharAdd()}if(t.id==='addC')addCol=t.value});
+fAdd.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.hasAttribute('data-close'))$('#dAdd').close();
+  if(t.id==='addTodas'){listaAdd().forEach(f=>addSel.add(f.id));desenharAdd()}if(t.id==='addLimpa'){addSel=new Set();desenharAdd()}});
+fAdd.addEventListener('submit',async e=>{e.preventDefault();if(!addSel.size){toast('Marque ao menos uma família.');return}
+  const agora=new Date().toISOString();const ops=[...addSel].map((fid,i)=>['card',fid,missaoSel,{etapa:addCol,ordem:i}]);
+  try{await gravarLote(ops);$('#dAdd').close();toast(`${ops.length} famílias adicionadas`)}catch(er){toast('Não foi possível adicionar.')}});
+// diálogo: nova missão / editar missão
+let misEdit=null;
+function abrirMissao(id){const m=missoes.find(x=>x.id===id);misEdit=m?{...m,_novo:false,_del:false}:{id:novoId(),nome:'',_novo:true,_ini:'vazia',_tag:'',_del:false};desenharMissao();$('#dMis').showModal();setTimeout(()=>$('#misNome').focus(),50)}
+function desenharMissao(){const m=misEdit;
+  $('#fMis').innerHTML=`<h2>${m._novo?'Nova missão':'Missão'}</h2>
+  <label>Nome da missão<input id="misNome" required maxlength="60" value="${esc(m.nome)}" placeholder="Ex.: Missão Fraternal, Batismo 2027, Visitas de Natal"></label>
+  ${m._novo?`<label>Começar com<select id="misIni"><option value="vazia">Quadro vazio (adiciono as famílias depois)</option><option value="todas">Todas as famílias ativas</option>${tagsCfg().map(t=>`<option value="tag:${esc(t.id)}">Famílias com a tag “${esc(t.nome)}”</option>`).join('')}</select></label>`
+  :`<p class="muted small" style="margin:0">${cartoesDe(m.id).length} famílias nesta missão. As colunas são as mesmas para todas as missões.</p>
+  <label class="chk"><input type="checkbox" id="misArq"${m.arquivada?' checked':''}>Arquivar esta missão (some das abas, sem apagar nada)</label>`}
+  <div class="acts"><div>${m._novo?'':`<button type="button" class="dan" id="misDel">${m._del?'Confirmar: apagar missão e seus cartões':'Apagar missão'}</button>`}</div><div style="display:flex;gap:10px"><button type="button" data-close>Cancelar</button><button class="pri">${m._novo?'Criar missão':'Salvar'}</button></div></div>`}
+const fMis=$('#fMis');
+fMis.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;if(t.hasAttribute('data-close'))$('#dMis').close();
+  if(t.id==='misDel'){if(!misEdit._del){misEdit.nome=$('#misNome').value;misEdit._del=true;desenharMissao();return}
+    const ops=[['mis',listaMis().filter(m=>m.id!==misEdit.id)],...cartoesDe(misEdit.id).map(c=>['card',c.familiaId,c.missaoId,null])];try{await gravarLote(ops);$('#dMis').close();toast('Missão apagada')}catch(er){toast('Não foi possível apagar.')}}});
+fMis.addEventListener('submit',async e=>{e.preventDefault();const nome=$('#misNome').value.trim();if(!nome)return;const agora=new Date().toISOString();
+  if(misEdit._novo){const ini=$('#misIni').value,id=misEdit.id;const ops=[['mis',[...listaMis(),{id,nome,criada:agora,ordem:missoes.length,arquivada:false}]]];
+    const fs=ini==='todas'?fams.filter(f=>f.status==='ativa'):ini.startsWith('tag:')?fams.filter(f=>f.status!=='inativa'&&(f.tags||[]).includes(ini.slice(4))):[];
+    fs.forEach((f,i)=>ops.push(['card',f.id,id,{etapa:colunas()[0].id,ordem:i}]));
+    try{await gravarLote(ops);setMissao(id);$('#dMis').close();toast(`Missão “${nome}” criada${fs.length?' com '+fs.length+' famílias':''}`)}catch(er){toast('Só o Ministério pode criar missões.')}}
+  else{const arq=$('#misArq').checked;try{await gravarLote([['mis',listaMis().map(m=>m.id===misEdit.id?{...m,nome,arquivada:arq}:m)]]);$('#dMis').close();toast(arq?'Missão arquivada':'Missão salva')}catch(er){toast('Não foi possível salvar.')}}});
+// missões dentro do cadastro da família
+function blocoMissoes(){const ms=misAtivas();if(!ms.length)return'';const cs=colunas();
+  return `<div class="pbox"><span class="plab">Missões em que esta família está</span><div style="display:grid;gap:8px">${ms.map(m=>{const et=edit._mis[m.id];return `<div class="misrow"><label class="chk"><input type="checkbox" data-misin="${esc(m.id)}"${et?' checked':''}>${esc(m.nome)}</label><select data-miset="${esc(m.id)}" aria-label="Coluna em ${esc(m.nome)}"${et?'':' disabled'}>${cs.map(c=>`<option value="${esc(c.id)}"${(et||cs[0].id)===c.id?' selected':''}>${esc(c.t)}</option>`).join('')}</select></div>`}).join('')}</div></div>`}
+function aplicarMissoes(d){const ant=d.missoes||{},nv={};const ativas=new Set(misAtivas().map(m=>m.id));
+  Object.entries(ant).forEach(([m,v])=>{if(!ativas.has(m))nv[m]=v});Object.entries(edit._mis||{}).forEach(([m,et])=>{nv[m]={etapa:et,ordem:(ant[m]&&ant[m].ordem)||0}});d.missoes=nv}
 async function salvarCols(cs){cfg={...cfg,colunas:cs};render();try{if(db)await db.doc('config/geral').set(cfg)}catch(e){toast('Não foi possível salvar as colunas.')}}
 
 const DIAS=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
@@ -708,7 +821,7 @@ function ajustarBoard(){const b=view.querySelector('.board');if(!b)return;const 
   const h=innerHeight-(nav?nav.offsetHeight:0)-(bar?bar.offsetHeight:0)-40;b.style.setProperty('--bh',Math.max(340,h)+'px')}
 addEventListener('resize',()=>ajustarBoard());
 const view=$('#view');
-function rota(){const h=location.hash.slice(1);if(/^v-[a-z0-9]+$/.test(h))return'visitas';return['familias','quadro','visitas','encontros','inscricao','acessos'].includes(h)?h:'familias'}
+function rota(){const h=location.hash.slice(1);if(/^v-[a-z0-9]+$/.test(h))return'visitas';if(h==='quadro')return'quadros';return['familias','quadros','visitas','encontros','inscricao','acessos'].includes(h)?h:'familias'}
 function checarQR(){const h=location.hash.slice(1);if(!/^v-[a-z0-9]+$/.test(h))return;const id=h.slice(2);if(vis.some(v=>v.id===id)){abrirDepois=null;if(!$('#dVis').open)abrirVis(id)}else abrirDepois=id}
 function render(){
   const est=gateEstado();document.body.classList.toggle('gated',est!=='livre');
@@ -720,7 +833,7 @@ function render(){
   if(r==='inscricao'&&view.dataset.r==='inscricao'&&!enviado&&$('#fIns'))return;
   view.dataset.r=r;
   const sx=view.querySelector('.board')?.scrollLeft||0;const sy={};view.querySelectorAll('.col[data-col]').forEach(c=>{const k=c.querySelector('.cards');if(k)sy[c.dataset.col]=k.scrollTop});
-  view.innerHTML=r==='acessos'?vAcessos():r==='quadro'?vQuadro():r==='visitas'?vVisitas():r==='encontros'?vEncontros():r==='aniversarios'?vAniv():r==='inscricao'?(edit&&edit._ins?'':(edit={id:novoId(),_ins:1,nome:'',telefone:'',endereco:'',bairro:'',obs:'',status:'pendente',membros:[{nome:'',papel:'Responsável',tel:''}]}),vInscricao()):vFamilias();
+  view.innerHTML=r==='acessos'?vAcessos():r==='quadros'?vQuadro():r==='visitas'?vVisitas():r==='encontros'?vEncontros():r==='aniversarios'?vAniv():r==='inscricao'?(edit&&edit._ins?'':(edit={id:novoId(),_ins:1,nome:'',telefone:'',endereco:'',bairro:'',obs:'',status:'pendente',membros:[{nome:'',papel:'Responsável',tel:''}]}),vInscricao()):vFamilias();
   {const b=view.querySelector('.board');if(b){b.scrollLeft=sx;b.querySelectorAll('.col[data-col]').forEach(c=>{const k=c.querySelector('.cards');if(k&&sy[c.dataset.col])k.scrollTop=sy[c.dataset.col]});ajustarBoard()}}
   if(foco==='busca'){const b=$('#busca');b.focus();b.setSelectionRange(b.value.length,b.value.length)}
 }
@@ -732,7 +845,7 @@ view.addEventListener('change',e=>{const t=e.target;
   if(t.id==='tagF'){tagF=t.value;render()}
   if(t.dataset.lidernome!==undefined){const n=t.dataset.lidernome.trim();if(!n)return;const ls=lideres().filter(x=>semAc(x)!==semAc(n));if(t.checked)ls.push(n);
     cfg={...cfg,lideres:ls};(db?db.doc('config/geral').set(cfg):Promise.resolve()).then(()=>toast(t.checked?n+' agora é líder':n+' não é mais líder'),()=>{toast('Não foi possível salvar.');t.checked=!t.checked});render()}
-  if(t.dataset.mvsel){const c=colunas().find(x=>x.id===t.value);moverFam(t.dataset.mvsel,t.value);if(c)toast('Movido para '+c.t)}
+  if(t.dataset.mvsel){const c=colunas().find(x=>x.id===t.value);moverCartao(t.dataset.mvsel,t.value);if(c)toast('Movido para '+c.t)}
   if(t.dataset.papel){mudarPapel(t.dataset.papel,t.value)}
   if(t.dataset.sv){t.checked?selV.add(t.dataset.sv):selV.delete(t.dataset.sv);render()}
   if(t.id==='selAll'){visIds.forEach(id=>t.checked?selV.add(id):selV.delete(id));render()}
@@ -742,12 +855,12 @@ view.addEventListener('dragend',e=>{arrastando=null;view.querySelectorAll('.drag
 view.addEventListener('dragover',e=>{const c=e.target.closest('.col[data-col]');if(!c||!arrastando)return;e.preventDefault();view.querySelectorAll('.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')});
 view.addEventListener('drop',e=>{const c=e.target.closest('.col[data-col]');if(!c||!arrastando)return;e.preventDefault();
   const cards=[...c.querySelectorAll('[data-card]')].filter(x=>x.dataset.card!==arrastando);let ordem=0;
-  const alvo=e.target.closest('[data-card]');if(alvo&&alvo.dataset.card!==arrastando){const fa=fams.find(f=>f.id===alvo.dataset.card);ordem=(fa&&fa.ordem||0)-0.5}else if(cards.length){const fu=fams.find(f=>f.id===cards[cards.length-1].dataset.card);ordem=(fu&&fu.ordem||0)+1}
-  moverFam(arrastando,c.dataset.col,ordem);arrastando=null});
+  const alvo=e.target.closest('[data-card]');if(alvo&&alvo.dataset.card!==arrastando){const fa=todosCartoes().find(f=>f.id===alvo.dataset.card);ordem=(fa&&fa.ordem||0)-0.5}else if(cards.length){const fu=todosCartoes().find(f=>f.id===cards[cards.length-1].dataset.card);ordem=(fu&&fu.ordem||0)+1}
+  moverCartao(arrastando,c.dataset.col,ordem);arrastando=null});
 view.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.f){filtro=t.dataset.f;render()}
   if(t.dataset.open)abrirFam(t.dataset.open);
-  if(t.id==='novaFam')abrirFam(null);
+  if(t.id==='novaFam')abrirFam(null,rota()==='quadros'?missaoSel:'');
   if(t.id==='csv')copiarCSV();
   if(t.id==='impBtn')$('#arqImp').click();
   if(t.id==='novoEnc')abrirEnc(null);
@@ -763,7 +876,12 @@ view.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)retur
   if(t.dataset.novavis)abrirVis(null,t.dataset.novavis);
   if(t.id==='lote')abrirLote();
   if(t.id==='pdf')baixarFichas([...selV]);
-  if(t.dataset.mv){const cs=colunas(),f=fams.find(x=>x.id===t.dataset.mv);const i=Math.max(0,cs.findIndex(c=>c.id===f.etapa));const ni=i+(+t.dataset.d);if(cs[ni])moverFam(f.id,cs[ni].id)}
+  if(t.dataset.missao){setMissao(t.dataset.missao);editCols=false;render()}
+  if(t.id==='novaMissao')abrirMissao(null);
+  if(t.id==='editMissao')abrirMissao(t.dataset.m);
+  if(t.id==='addFams')abrirAdd();
+  if(t.dataset.rmcard){if(!t.dataset.conf){t.dataset.conf='1';t.textContent='Tirar?';t.classList.add('conf');setTimeout(()=>{if(t.isConnected){delete t.dataset.conf;t.textContent='✕';t.classList.remove('conf')}},3000);return}
+    gravarLote([['card',...(([m,f])=>[f,m])(partirCid(t.dataset.rmcard)),null]]).then(()=>toast('Família tirada desta missão'),()=>toast('Não foi possível tirar.'))}
   if(t.id==='editCols'&&(minis()||!db)){editCols=!editCols;render()}
   if(t.id==='addCol'){salvarCols([...colunas(),{id:novoId(),t:'Nova coluna'}])}
   if(t.dataset.colmv){const cs=[...colunas()],i=+t.dataset.colmv,j=i+(+t.dataset.d);if(cs[j]){[cs[i],cs[j]]=[cs[j],cs[i]];salvarCols(cs)}}
@@ -796,7 +914,8 @@ function iniciarDados(){if(dadosOn)return;dadosOn=true;
   const timer=setTimeout(()=>status('Não foi possível conectar ainda — os dados podem estar desatualizados.'),10000);
   const ok=s=>{if(!s.metadata.fromCache){clearTimeout(timer);status('')}};
   const er=m=>()=>{clearTimeout(timer);status(m)};
-  db.collection('familias').onSnapshot(s=>{fams=s.docs.map(d=>({id:d.id,...d.data()}));ok(s);render()},er('Não foi possível carregar as famílias.'));
+  db.doc('config/missoes').onSnapshot(s=>{missoes=s.exists?((s.data()||{}).lista||[]):[];if(!s.metadata.fromCache){carregouMis=true;migrarMissao()}render()},()=>{});
+  db.collection('familias').onSnapshot(s=>{fams=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache){carregouFam=true;migrarMissao()}ok(s);render()},er('Não foi possível carregar as famílias.'));
   db.collection('encontros').onSnapshot(s=>{encs=s.docs.map(d=>({id:d.id,...d.data()}));ok(s);render()},er('Não foi possível carregar os encontros.'));
   db.collection('ceps').onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()});cepsMap=m},()=>{});
   db.collection('visitas').onSnapshot(s=>{vis=s.docs.map(d=>({id:d.id,...d.data()}));ok(s);render();if(abrirDepois||/^#v-/.test(location.hash))checarQR()},er('Não foi possível carregar as visitas.'));
